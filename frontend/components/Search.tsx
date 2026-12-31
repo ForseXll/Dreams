@@ -1,7 +1,7 @@
 'use client';
 
 import debounce from 'lodash.debounce';
-import Image from 'next/image';
+import Image from './CatalogImage';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';

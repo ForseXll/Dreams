@@ -1,12 +1,12 @@
 'use client';
 
-import Image from 'next/image';
+import Image from './CatalogImage';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ErrorMessage from './ErrorMessage';
 import { cardVariants, buttonVariants, typographyClasses, inputVariants, cn } from '../lib/ui';
-import { createItem, uploadImageToCloudinary } from '../lib/api';
+import { createItem, uploadCatalogImage } from '../lib/api';
 
 // Floating Label Input Component
 interface FloatingLabelInputProps {
@@ -201,7 +201,7 @@ export default function CreateItem() {
     setIsUploadingImage(true);
 
     try {
-      const uploaded = await uploadImageToCloudinary(file);
+      const uploaded = await uploadCatalogImage(file);
       setImage(uploaded.image);
       setLargeImage(uploaded.largeImage);
     } catch (nextError) {

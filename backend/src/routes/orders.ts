@@ -1,3 +1,4 @@
+import { legacyResolver } from '../lib/media';
 import { z } from 'zod';
 import { db } from '../db/index';
 import { orders, orderItems, cartItems } from '../db/schema';
@@ -5,6 +6,7 @@ import { eq, and, desc } from 'drizzle-orm';
 import { authMiddleware } from '../middleware/auth';
 import Stripe from 'stripe';
 
+const resolveImage = legacyResolver();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder', {
   apiVersion: '2023-10-16',
 });
@@ -115,8 +117,8 @@ async function finalizeCheckoutSession({ sessionId, userId }) {
     return {
       title: lineItem.description || product?.name || 'Item',
       description: product?.description || '',
-      image: product?.metadata.image || product?.images?.[0] || '',
-      largeImage: product?.metadata.largeImage || product?.metadata.image || product?.images?.[0] || '',
+      image: resolveImage(product?.metadata.image || product?.images?.[0] || ''),
+      largeImage: resolveImage(product?.metadata.largeImage || product?.metadata.image || product?.images?.[0] || ''),
       price,
       quantity,
       userId,
@@ -334,8 +336,8 @@ export async function orderRoutes(fastify) {
         .map((ci) => ({
           title: ci.item.title,
           description: ci.item.description,
-          image: ci.item.image || '',
-          largeImage: ci.item.largeImage || '',
+          image: resolveImage(ci.item.image || ''),
+          largeImage: resolveImage(ci.item.largeImage || ''),
           price: ci.item.price,
           quantity: ci.quantity,
           userId: request.user.userId,
@@ -400,13 +402,13 @@ export async function orderRoutes(fastify) {
           currency: 'usd',
           product_data: {
             metadata: {
-              image: ci.item.image || '',
+              image: resolveImage(ci.item.image || ''),
               itemId: ci.item.id.toString(),
-              largeImage: ci.item.largeImage || ci.item.image || '',
+              largeImage: resolveImage(ci.item.largeImage || ci.item.image || ''),
             },
             name: ci.item.title,
             description: ci.item.description,
-            images: isAbsoluteHttpUrl(ci.item.image) ? [ci.item.image] : [],
+            images: isAbsoluteHttpUrl(ci.item.image) ? [resolveImage(ci.item.image)] : [],
           },
           unit_amount: ci.item.price,
         },

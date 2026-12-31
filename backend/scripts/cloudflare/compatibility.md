@@ -1,0 +1,38 @@
+# Stage 3 application compatibility
+
+Keep Cloudinary credentials and existing routes available throughout the migration.
+Deploy backend support before updating the browser client. No schema changes are required.
+The item and order fields remain absolute URLs. A managed object key is the canonical
+path after the delivery origin, excluding the leading slash.
+
+| Setting | Default | Scope |
+| --- | --- | --- |
+| IMAGE_UPLOAD_PROVIDER | cloudinary | Backend. Set to r2 only at write cutover. |
+| VERIFIED_IMAGE_MAP_FILE | unset | Backend. Optional local JSON file of exact Cloudinary URL to verified R2 key pairs. |
+| R2_PUBLIC_URL | configured in backend/.env | Backend. HTTPS Worker origin without trailing slash. |
+| NEXT_PUBLIC_IMAGE_ORIGIN | Dreams development Worker | Frontend build. Must match R2_PUBLIC_URL. |
+| NEXT_PUBLIC_IMAGE_TRANSFORMATIONS | unset | Frontend build. Only true enables four-width transformation delivery. |
+
+Restart the backend after changing its settings. Rebuild the frontend after changing
+public settings. Never copy account tokens or R2 keys into the frontend.
+
+The new client asks POST /api/uploads/authorize for the provider and upload instructions.
+Cloudinary still handles its signed POST. R2 uses a five-minute signed PUT with a signed
+content length and type. Staging keys include the authenticated user ID. Completion reads
+only that user's upload, decodes it and promotes the validated snapshot to an immutable
+URL. The object owner is checked when attaching a newly supplied managed image to an item.
+Staging expires after 24 hours. Unattached delivery objects still require a future
+reference-aware cleanup pass.
+
+R2 accepts static JPEG, PNG and WebP up to 10 MiB, 25 megapixels and 8192 pixels per side.
+Cloudinary's existing format behavior is unchanged. Review these limits before cutover.
+Keep both legacy upload endpoints under observation while older clients are in use.
+
+The verified map is independent of upload selection and applies to order snapshots,
+Stripe Checkout creation and delayed checkout completion. Only use exact verified pairs
+from a future copy pass, including separate mappings for intentionally preserved derivatives.
+Never point it at the Stage 1 report. Leave the map unset until those objects exist.
+
+Rollback by restoring Cloudinary uploads and disabling transformations. Keep the mixed-read
+release and Worker available for already published R2 URLs. An in-flight R2 completion
+after disabling R2 uploads returns 409 and requires reselecting the file.

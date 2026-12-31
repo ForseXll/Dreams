@@ -1,3 +1,4 @@
+import { authorizeUpload, completeUpload, InvalidImage, uploadProvider } from '../lib/media';
 import { z } from 'zod';
 import { authMiddleware, requirePermission } from '../middleware/auth';
 import { createSignedUploadParams, uploadToCloudinary } from '../lib/cloudinary';
@@ -7,7 +8,65 @@ const signUploadSchema = z.object({
   publicId: z.string().min(1).optional(),
 });
 
+const signatureFields = {
+  apiKey: { type: 'string' },
+  cloudName: { type: 'string' },
+  folder: { type: 'string' },
+  publicId: { type: 'string' },
+  signature: { type: 'string' },
+  timestamp: { type: 'integer' },
+};
+
 export async function uploadRoutes(fastify) {
+  const permissions = [authMiddleware, requirePermission('ITEMCREATE')];
+  fastify.post('/uploads/authorize', {
+    preHandler: permissions,
+    schema: {
+      tags: ['Uploads'], summary: 'Authorize a catalog image upload',
+      body: {
+        type: 'object', required: ['contentType', 'size'],
+        properties: { contentType: { type: 'string' }, size: { type: 'integer', minimum: 1 } },
+      },
+      response: {
+        200: { type: 'object', required: ['provider'], properties: {
+          provider: { type: 'string', enum: ['cloudinary', 'r2'] },
+          ...signatureFields, uploadId: { type: 'string' }, uploadUrl: { type: 'string' },
+        } },
+      },
+    },
+  }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    try {
+      if (uploadProvider() === 'cloudinary') return { provider: 'cloudinary', ...createSignedUploadParams() };
+      return await authorizeUpload(request.user.userId, request.body.contentType, request.body.size);
+    } catch (error) {
+      if (error instanceof InvalidImage) return reply.code(400).send({ error: error.message });
+      return reply.code(503).send({ error: 'Image authorization unavailable' });
+    }
+  });
+
+  fastify.post('/uploads/complete', {
+    preHandler: permissions,
+    schema: {
+      tags: ['Uploads'], summary: 'Validate and publish a staged image',
+      body: { type: 'object', required: ['uploadId'], properties: { uploadId: { type: 'string', format: 'uuid' } } },
+      response: {
+        200: { type: 'object', required: ['image', 'largeImage'], properties: {
+          image: { type: 'string' }, largeImage: { type: 'string' },
+        } },
+      },
+    },
+  }, async (request, reply) => {
+    try {
+      if (uploadProvider() !== 'r2') return reply.code(409).send({ error: 'R2 uploads disabled' });
+      return await completeUpload(request.user.userId, request.body.uploadId);
+    } catch (error) {
+      if (error instanceof InvalidImage) return reply.code(400).send({ error: error.message });
+      if (error.name === 'NoSuchKey') return reply.code(404).send({ error: 'Upload not found' });
+      return reply.code(503).send({ error: 'Image storage unavailable' });
+    }
+  });
+
   fastify.post('/uploads/cloudinary/sign', {
     schema: {
       tags: ['Uploads'],
@@ -23,23 +82,14 @@ export async function uploadRoutes(fastify) {
       response: {
         200: {
           type: 'object',
-          properties: {
-            apiKey: { type: 'string' },
-            cloudName: { type: 'string' },
-            folder: { type: 'string' },
-            publicId: { type: 'string' },
-            signature: { type: 'string' },
-            timestamp: { type: 'integer' },
-          },
+          properties: signatureFields,
         },
       },
     },
     preHandler: [authMiddleware, requirePermission('ITEMCREATE')],
   }, async (request) => {
     const body = signUploadSchema.parse(request.body || {});
-    const signed = createSignedUploadParams(body);
-    console.log('signed', signed);
-    return signed;
+    return createSignedUploadParams(body);
   });
 
   fastify.post('/uploads/cloudinary', {
