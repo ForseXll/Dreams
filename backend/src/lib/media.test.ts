@@ -76,3 +76,34 @@ test('anonymous upload requests stop before database or object storage access', 
     assert.equal(res.statusCode, 401);
   }
 });
+
+test('R2 cutover blocks legacy writes and rollback restores signing', async t => {
+  const { db } = await import('../db/index');
+  const { signToken } = await import('./jwt');
+  const app = await createApp({ logger: false, enableSwaggerUi: false });
+  t.after(() => app.close());
+  t.mock.method(db, 'select', () => ({
+    from: () => ({ innerJoin: () => ({ where: async () => [{ permission: 'ITEMCREATE' }] }) }),
+  }));
+  const headers = { authorization: 'Bearer ' + signToken({ userId: 7, email: 'test@example.org' }) };
+  const post = (endpoint: string, payload = {}) => app.inject({
+    method: 'POST', url: '/api/uploads/' + endpoint, payload, headers,
+  });
+  const previous = { ...process.env };
+  t.after(() => { process.env = previous; });
+  Object.assign(process.env, {
+    IMAGE_UPLOAD_PROVIDER: 'r2', CLOUDINARY_API_KEY: 'fixture',
+    CLOUDINARY_CLOUD_NAME: 'fixture', CLOUDINARY_API_SECRET: 'fixture',
+  });
+  const file = { contentType: 'image/png', size: 100 };
+  const auth = await post('authorize', file);
+  assert.equal(auth.statusCode, 200);
+  assert.equal(auth.json().provider, 'r2');
+  assert.equal(auth.headers['cache-control'], 'no-store');
+  assert.equal((await post('cloudinary/sign')).statusCode, 409);
+  assert.equal((await post('cloudinary')).statusCode, 409);
+  process.env.IMAGE_UPLOAD_PROVIDER = 'cloudinary';
+  assert.equal((await post('authorize', file)).json().provider, 'cloudinary');
+  assert.equal((await post('cloudinary/sign')).statusCode, 200);
+  assert.equal((await post('complete', { uploadId: auth.json().uploadId })).statusCode, 409);
+});

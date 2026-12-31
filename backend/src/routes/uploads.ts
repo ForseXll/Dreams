@@ -67,6 +67,12 @@ export async function uploadRoutes(fastify) {
     }
   });
 
+  const legacyPermissions = [...permissions, async (_request, reply) => {
+    if (uploadProvider() !== 'cloudinary') {
+      return reply.code(409).send({ error: 'Cloudinary uploads are disabled. Refresh and retry the upload.' });
+    }
+  }];
+
   fastify.post('/uploads/cloudinary/sign', {
     schema: {
       tags: ['Uploads'],
@@ -86,7 +92,7 @@ export async function uploadRoutes(fastify) {
         },
       },
     },
-    preHandler: [authMiddleware, requirePermission('ITEMCREATE')],
+    preHandler: legacyPermissions,
   }, async (request) => {
     const body = signUploadSchema.parse(request.body || {});
     return createSignedUploadParams(body);
@@ -117,7 +123,7 @@ export async function uploadRoutes(fastify) {
         },
       },
     },
-    preHandler: [authMiddleware, requirePermission('ITEMCREATE')],
+    preHandler: legacyPermissions,
   }, async (request, reply) => {
     const file = await request.file();
 

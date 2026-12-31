@@ -1,4 +1,4 @@
-# Stage 3 application compatibility
+# Application compatibility and Stage 5 upload cutover
 
 Keep Cloudinary credentials and existing routes available throughout the migration.
 Deploy backend support before updating the browser client. No schema changes are required.
@@ -26,7 +26,12 @@ reference-aware cleanup pass.
 
 R2 accepts static JPEG, PNG and WebP up to 10 MiB, 25 megapixels and 8192 pixels per side.
 Cloudinary's existing format behavior is unchanged. Review these limits before cutover.
-Keep both legacy upload endpoints under observation while older clients are in use.
+Stage 5 selects IMAGE_UPLOAD_PROVIDER=r2 in backend/.env. Both legacy Cloudinary
+upload endpoints return HTTP 409 for authorized clients in this mode. Refresh old browser
+tabs before uploading. Previously issued Cloudinary signatures may still work directly
+at Cloudinary, so repeat the read-only inventory before migrating any references.
+Keep VERIFIED_IMAGE_MAP_FILE unset during Stage 5. Run pnpm --filter backend test:media
+to test both provider modes without production credentials.
 
 The verified map is independent of upload selection and applies to order snapshots,
 Stripe Checkout creation and delayed checkout completion. Only use exact verified pairs
