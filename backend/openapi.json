@@ -1694,33 +1694,16 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "provider"
+                    "provider",
+                    "uploadId",
+                    "uploadUrl"
                   ],
                   "properties": {
                     "provider": {
                       "type": "string",
                       "enum": [
-                        "cloudinary",
                         "r2"
                       ]
-                    },
-                    "apiKey": {
-                      "type": "string"
-                    },
-                    "cloudName": {
-                      "type": "string"
-                    },
-                    "folder": {
-                      "type": "string"
-                    },
-                    "publicId": {
-                      "type": "string"
-                    },
-                    "signature": {
-                      "type": "string"
-                    },
-                    "timestamp": {
-                      "type": "integer"
                     },
                     "uploadId": {
                       "type": "string"
@@ -1777,126 +1760,6 @@
                       "type": "string"
                     },
                     "largeImage": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/uploads/cloudinary/sign": {
-      "post": {
-        "summary": "Create signed Cloudinary upload parameters",
-        "tags": [
-          "Uploads"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "folder": {
-                    "type": "string"
-                  },
-                  "publicId": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "apiKey": {
-                      "type": "string"
-                    },
-                    "cloudName": {
-                      "type": "string"
-                    },
-                    "folder": {
-                      "type": "string"
-                    },
-                    "publicId": {
-                      "type": "string"
-                    },
-                    "signature": {
-                      "type": "string"
-                    },
-                    "timestamp": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/uploads/cloudinary": {
-      "post": {
-        "summary": "Upload an image to Cloudinary through the backend",
-        "tags": [
-          "Uploads"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "image": {
-                      "type": "string"
-                    },
-                    "largeImage": {
-                      "type": "string"
-                    },
-                    "originalFilename": {
-                      "type": "string"
-                    },
-                    "publicId": {
-                      "type": "string"
-                    },
-                    "resourceType": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
                       "type": "string"
                     }
                   }

@@ -95,13 +95,13 @@ test('account page renders authenticated user details', async ({ page }) => {
   await expect(page.getByText('PERMISSIONUPDATE', { exact: true })).toBeVisible();
 });
 
-test('mixed catalog retains Cloudinary and falls back to a managed original', async ({ page }) => {
+test('managed images fall back to originals without affecting local images', async ({ page }) => {
   await mockGuestSession(page);
   const origin = process.env.NEXT_PUBLIC_IMAGE_ORIGIN || 'https://dreams-images.dev-lab-50c12166.workers.dev';
   const original = origin + '/items/' + 'a'.repeat(64) + '/v42/original.jpg';
-  const legacy = 'https://res.cloudinary.com/demo/image/upload/v42/test.jpg';
-  const items = [original, legacy].map((image, i) => ({
-    id: i + 1, image, largeImage: image, title: i ? 'Legacy' : 'Managed', description: '', price: 100,
+  const localImage = '/favicon.png';
+  const items = [original, localImage].map((image, i) => ({
+    id: i + 1, image, largeImage: image, title: i ? 'Local' : 'Managed', description: '', price: 100,
   }));
   await page.route('**/api/items**', route => route.fulfill({ json: { items, total: 2, skip: 0, take: 4 } }));
   const responses: string[] = [];
@@ -116,8 +116,8 @@ test('mixed catalog retains Cloudinary and falls back to a managed original', as
   const managed = page.getByRole('img', { name: 'Managed' });
   await expect(managed).toHaveAttribute('src', original);
   await expect.poll(() => managed.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByRole('img', { name: 'Legacy' })).toHaveAttribute('src', /res\.cloudinary\.com/);
-  if (process.env.NEXT_PUBLIC_IMAGE_TRANSFORMATIONS === 'true') {
+  await expect(page.getByRole('img', { name: 'Local' })).toHaveAttribute('src', /favicon\.png/);
+  if (process.env.NEXT_PUBLIC_IMAGE_TRANSFORMATIONS !== 'false') {
     expect(responses.some(url => /cdn-cgi\/image\/width=(192|384|768|1536),/.test(url))).toBeTruthy();
   }
 });
@@ -145,5 +145,20 @@ test('authorized upload uses the staged PUT and previews the completed image', a
   await page.route(origin + '/**', route => route.fulfill({ path: 'public/favicon.png' }));
   await page.goto('/sell');
   await page.locator('#file').setInputFiles('public/favicon.png');
-  await expect(page.getByAltText('Upload Preview')).toBeVisible();
+  const preview = page.getByAltText('Upload Preview');
+  await expect(preview).toBeVisible();
+  await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  if (process.env.NEXT_PUBLIC_IMAGE_TRANSFORMATIONS === 'false') {
+    await expect(preview).toHaveAttribute('src', image);
+    return;
+  }
+  const candidates = (await preview.getAttribute('srcset'))?.split(', ') ?? [];
+  expect(candidates.length).toBeGreaterThan(1);
+  for (const candidate of candidates) {
+    const [url, descriptor] = candidate.split(' ');
+    const width = Number(descriptor.slice(0, -1));
+    expect([192, 384, 768, 1536]).toContain(width);
+    expect(url).toBe(origin + '/cdn-cgi/image/width=' + width + ',fit=scale-down,format=auto' + image.slice(origin.length));
+  }
+  expect(await preview.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain('/cdn-cgi/image/');
 });

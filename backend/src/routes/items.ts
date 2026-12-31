@@ -1,11 +1,9 @@
 import { InvalidImage, verifyAttachment } from '../lib/media';
 import { z } from 'zod';
 import { db } from '../db/index';
-import { catalogTable } from '../db/schema';
+import { items } from '../db/schema';
 import { eq, desc, like, sql } from 'drizzle-orm';
 import { authMiddleware, hasAnyPermission, requirePermission } from '../middleware/auth';
-
-const items = catalogTable();
 
 function attachmentError(reply, error) {
   if (error instanceof InvalidImage || error.name === 'NotFound') {

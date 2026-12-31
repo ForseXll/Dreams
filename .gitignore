@@ -51,7 +51,6 @@ playwright-report/
 .cache/
 
 # Local script / tool output (not source)
-backend/cloudinary-urls.txt
-**/cloudinary-urls*.txt
+/backend/*-urls*.txt
 SKILL.md
-/backend/cloudinary-inventory/
+/backend/*-inventory/

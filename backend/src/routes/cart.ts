@@ -52,7 +52,7 @@ export async function cartRoutes(fastify) {
     const cart = await db.query.cartItems.findMany({
       where: eq(cartItems.userId, request.user.userId),
       with: {
-        item: { columns: { cloudinaryAssetId: false } },
+        item: true,
       },
     });
 

@@ -28,4 +28,22 @@ This does not limit the number of widths a visitor can request.
 Verification uses one random object key and makes two requests for the same transformed size.
 Cached synthetic bytes may persist after the R2 object is deleted. Cloudflare can take time
 to activate a new TLS certificate. If HTTPS fails before the upload, rerun verify after
-propagation. No catalog, database, Cloudinary or billing operations are included.
+propagation. No catalog, database or billing operations are included.
+
+## Application settings
+
+The backend needs CLOUDFLARE_ACCOUNT_ID, R2_BUCKET_NAME, R2_STAGING_BUCKET_NAME,
+R2_PUBLIC_URL, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY. Use the Worker HTTPS origin
+without a trailing slash. Scope the object credentials to the two buckets. The temporary
+CLOUDFLARE_API_TOKEN is only for infrastructure operations.
+
+The browser uploads directly to staging with a five-minute PUT authorization.
+The backend validates static JPEG, PNG and WebP files up to 10 MiB, 25 megapixels and
+8192 pixels per side, then publishes a verified snapshot and checks ownership on attachment.
+Store original Worker URLs in the catalog and orders.
+
+For another deployment, set NEXT_PUBLIC_IMAGE_ORIGIN to the same public Worker origin
+when building the frontend. The default points to the Dreams development Worker.
+The browser selects among the widths in frontend/lib/imageWidths.json. If optimization
+fails, the component retries the original URL. To serve all originals directly,
+set NEXT_PUBLIC_IMAGE_TRANSFORMATIONS=false and rebuild the frontend.

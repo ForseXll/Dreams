@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import sharp from 'sharp';
@@ -8,10 +7,6 @@ import { z } from 'zod';
 export const maxBytes = 10 * 1024 * 1024;
 const formats = { jpeg: 'jpg', png: 'png', webp: 'webp' };
 const keyPattern = /^items\/[a-f0-9-]{32,64}\/(?:v\d+\/)?original\.(jpg|jpeg|png|webp|avif|gif)$/;
-
-export function uploadProvider() {
-  return z.enum(['cloudinary', 'r2']).default('cloudinary').parse(process.env.IMAGE_UPLOAD_PROVIDER);
-}
 
 function origin() {
   const value = process.env.R2_PUBLIC_URL;
@@ -93,6 +88,13 @@ export async function completeUpload(userId: number, uploadId: string, store = s
   return { image, largeImage: image };
 }
 
+export function managedImageKey(value?: string) {
+  if (!value) return null;
+  const prefix = origin() + '/';
+  const key = value.slice(prefix.length);
+  return value.startsWith(prefix) && keyPattern.test(key) ? key : null;
+}
+
 type References = { image?: string; largeImage?: string };
 
 // Only newly attached managed objects require an ownership check. Existing catalog
@@ -102,31 +104,12 @@ export async function verifyAttachment(userId: number, data: References, previou
   for (const field of ['image', 'largeImage'] as const) {
     const value = data[field];
     if (!value || value === previous[field]) continue;
-    const url = URL.parse(value);
-    if (!process.env.R2_PUBLIC_URL || url?.hostname !== new URL(origin()).hostname) {
-      if (uploadProvider() === 'r2') throw new InvalidImage('Complete the image upload first.');
-      continue;
-    }
-    const key = url.pathname.slice(1);
-    if (!keyPattern.test(key) || value !== origin() + '/' + key) throw new InvalidImage('Invalid image URL.');
+    const key = managedImageKey(value);
+    if (!key) throw new InvalidImage('Complete the image upload first.');
     if (checked.has(key)) continue;
     const { client, delivery } = getStore();
     const head = await client.send(new HeadObjectCommand({ Bucket: delivery, Key: key }));
     if (head.Metadata?.owner !== String(userId)) throw new InvalidImage('Image belongs to a different uploader.');
     checked.add(key);
   }
-}
-
-// Only exact, explicitly verified pairs are eligible. Never consume the dry-run manifest.
-export function legacyResolver(path = process.env.VERIFIED_IMAGE_MAP_FILE) {
-  if (!path) return (value: string) => value;
-  const pairs = z.record(z.string()).parse(JSON.parse(readFileSync(path, 'utf8')));
-  const base = origin();
-  const map = new Map<string, string>();
-  for (const [source, key] of Object.entries(pairs)) {
-    if (!/^https?:\/\/res\.cloudinary\.com\//.test(source) || !keyPattern.test(key) ||
-        (base + '/' + key).length > 500) throw Error('Invalid verified image mapping');
-    map.set(source, base + '/' + key);
-  }
-  return (value: string) => map.get(value) ?? value;
 }

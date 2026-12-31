@@ -1,5 +1,6 @@
+import widths from './imageWidths.json';
+
 const origin = process.env.NEXT_PUBLIC_IMAGE_ORIGIN;
-const widths = [192, 384, 768, 1536];
 
 export function isManagedImage(src: string) {
   return !!origin && src.startsWith(origin + '/') &&
