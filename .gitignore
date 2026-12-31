@@ -54,3 +54,4 @@ playwright-report/
 backend/cloudinary-urls.txt
 **/cloudinary-urls*.txt
 SKILL.md
+/backend/cloudinary-inventory/

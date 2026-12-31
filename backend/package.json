@@ -16,6 +16,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node --env-file .env --import tsx src/scripts/seed-permissions.ts",
     "cloudinary:list-urls": "node --env-file .env --import tsx src/scripts/list-cloudinary-urls.ts",
+    "cloudinary:inventory": "node --import tsx src/scripts/inventory/cli.ts",
+    "test:inventory": "node --import tsx src/scripts/inventory/inventory.test.ts",
     "db:seed:items-from-cloudinary": "node --env-file .env --import tsx src/scripts/seed-items-from-cloudinary.ts",
     "openapi:export": "tsx src/scripts/export-openapi.ts"
   },
