@@ -17,6 +17,8 @@ export default function TakeMyMoney({ children }: TakeMyMoneyProps) {
 
   const startCheckout = async (event?: MouseEvent) => {
     event?.preventDefault();
+    if (app.cartBusy) return;
+    app.setCheckingOut(true);
     NProgress.start();
 
     try {
@@ -29,6 +31,7 @@ export default function TakeMyMoney({ children }: TakeMyMoneyProps) {
 
       window.location.assign(session.url);
     } catch (err) {
+      app.setCheckingOut(false);
       setError(err as Error);
     } finally {
       NProgress.done();
@@ -52,6 +55,7 @@ export default function TakeMyMoney({ children }: TakeMyMoneyProps) {
         })
       ) : (
         <motion.button
+          disabled={app.cartBusy}
           onClick={(event) => void startCheckout(event)}
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}

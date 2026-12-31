@@ -35,8 +35,7 @@ export default function CartItem({ cartItem }: CartItemProps) {
   const handleQuantityChange = async (newQuantity: number) => {
     setUpdating(true);
     try {
-      await app.updateCartItemQuantity(cartItem.id, newQuantity);
-    } catch {
+      await app.updateCartItemQuantity(cartItem.id, newQuantity, cartItem.quantity);
     } finally {
       setUpdating(false);
     }
@@ -78,9 +77,9 @@ export default function CartItem({ cartItem }: CartItemProps) {
         </p>
         <div className="mt-2 flex items-center gap-2">
           <motion.button
-            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-8 w-8 p-0')}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-8 w-8 min-w-8 shrink-0 p-0')}
             onClick={() => handleQuantityChange(cartItem.quantity - 1)}
-            disabled={updating}
+            disabled={app.checkingOut || updating || cartItem.quantity <= 1}
             whileTap={{ scale: 0.9 }}
             aria-label="Decrease quantity"
           >
@@ -92,9 +91,9 @@ export default function CartItem({ cartItem }: CartItemProps) {
             {cartItem.quantity} &times; {formatMoney(cartItem.item.price)}
           </span>
           <motion.button
-            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-8 w-8 p-0')}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-8 w-8 min-w-8 shrink-0 p-0')}
             onClick={() => handleQuantityChange(cartItem.quantity + 1)}
-            disabled={updating}
+            disabled={app.checkingOut || updating}
             whileTap={{ scale: 0.9 }}
             aria-label="Increase quantity"
           >

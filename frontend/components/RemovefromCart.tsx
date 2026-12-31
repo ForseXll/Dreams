@@ -39,7 +39,7 @@ export default function RemoveFromCart({ id }: RemoveFromCartProps) {
         )}
         title="Remove from cart"
         onClick={remove}
-        disabled={loading}
+        disabled={loading || app.checkingOut}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         aria-label="Remove from cart"

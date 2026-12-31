@@ -49,6 +49,7 @@ export default function Items({ page, description, title = 'Shop' }: ItemsProps)
   const [error, setError] = useState<Error | null>(null);
   const [items, setItems] = useState<ItemType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
   const [total, setTotal] = useState(0);
 
   useEffect(() => {
@@ -85,7 +86,7 @@ export default function Items({ page, description, title = 'Shop' }: ItemsProps)
     return () => {
       active = false;
     };
-  }, [page]);
+  }, [page, revision]);
 
   if (loading) {
     return (
@@ -194,7 +195,7 @@ export default function Items({ page, description, title = 'Shop' }: ItemsProps)
       {items.length ? (
         <div className="mx-auto grid w-full max-w-[1200px] gap-6 md:grid-cols-2">
           {items.map((item, index) => (
-            <Item item={item} key={item.id} index={index} />
+            <Item onDeleted={() => setRevision(value => value + 1)} item={item} key={item.id} index={index} />
           ))}
         </div>
       ) : (

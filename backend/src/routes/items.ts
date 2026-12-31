@@ -28,8 +28,8 @@ export async function itemRoutes(fastify) {
       querystring: {
         type: 'object',
         properties: {
-          skip: { type: 'integer', default: 0 },
-          take: { type: 'integer', default: 10 },
+          skip: { type: 'integer', minimum: 0, maximum: 2147483647, default: 0 },
+          take: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
           search: { type: 'string' },
         },
       },

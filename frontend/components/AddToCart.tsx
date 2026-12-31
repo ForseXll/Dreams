@@ -35,7 +35,7 @@ export default function AddToCart({ children, className, id }: AddToCartProps) {
       <motion.button
         className={cn(buttonVariants({ variant: 'primary' }), className)}
         onClick={handleClick}
-        disabled={loading}
+        disabled={loading || app.checkingOut}
         whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.99 }}
       >

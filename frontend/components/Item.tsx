@@ -13,9 +13,10 @@ import { typographyClasses } from '../lib/ui';
 interface ItemProps {
   item: ItemType;
   index?: number;
+  onDeleted: () => void;
 }
 
-export default function Item({ item, index = 0 }: ItemProps) {
+export default function Item({ item, index = 0, onDeleted }: ItemProps) {
   const itemLink = { pathname: '/item', query: { id: item.id } };
 
   return (
@@ -102,6 +103,7 @@ export default function Item({ item, index = 0 }: ItemProps) {
         
         <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex">
           <DeleteItem
+            onDeleted={onDeleted}
             className={cn(buttonVariants({ variant: "destructive" }), "w-full")}
             id={item.id}
           >

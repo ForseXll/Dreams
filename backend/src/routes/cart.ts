@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { db } from '../db/index';
 import { cartItems, items } from '../db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { authMiddleware } from '../middleware/auth';
 
 const addToCartSchema = z.object({
@@ -108,29 +108,16 @@ export async function cartRoutes(fastify) {
       return reply.status(404).send({ error: 'Item not found' });
     }
 
-    const existingCartItem = await db.query.cartItems.findFirst({
-      where: and(
-        eq(cartItems.userId, request.user.userId),
-        eq(cartItems.itemId, data.itemId)
-      ),
-    });
-
-    if (existingCartItem) {
-      const [updated] = await db
-        .update(cartItems)
-        .set({ quantity: existingCartItem.quantity + data.quantity })
-        .where(eq(cartItems.id, existingCartItem.id))
-        .returning();
-
-      return updated;
-    }
-
     const [cartItem] = await db
       .insert(cartItems)
       .values({
         itemId: data.itemId,
         quantity: data.quantity,
         userId: request.user.userId,
+      })
+      .onConflictDoUpdate({
+        target: [cartItems.userId, cartItems.itemId],
+        set: { quantity: sql`${cartItems.quantity} + excluded.quantity` },
       })
       .returning();
 
@@ -154,6 +141,7 @@ export async function cartRoutes(fastify) {
         required: ['quantity'],
         properties: {
           quantity: { type: 'integer', minimum: 1 },
+          expectedQuantity: { type: 'integer', minimum: 1 },
         },
       },
       response: {
@@ -172,6 +160,10 @@ export async function cartRoutes(fastify) {
             error: { type: 'string' },
           },
         },
+        409: {
+          type: 'object',
+          properties: { error: { type: 'string' } },
+        },
         404: {
           type: 'object',
           properties: {
@@ -189,24 +181,20 @@ export async function cartRoutes(fastify) {
       return reply.status(400).send({ error: 'Invalid input' });
     }
 
-    const existingCartItem = await db.query.cartItems.findFirst({
-      where: and(
-        eq(cartItems.id, id),
-        eq(cartItems.userId, request.user.userId)
-      ),
-    });
-
-    if (!existingCartItem) {
-      return reply.status(404).send({ error: 'Cart item not found' });
-    }
-
+    const expected = request.body.expectedQuantity;
+    const ownedLine = and(eq(cartItems.id, id), eq(cartItems.userId, request.user.userId));
     const [updated] = await db
       .update(cartItems)
       .set({ quantity })
-      .where(eq(cartItems.id, id))
+      .where(and(ownedLine, expected === undefined ? undefined : eq(cartItems.quantity, expected)))
       .returning();
 
-    return updated;
+    if (updated) return updated;
+
+    if (expected !== undefined && await db.query.cartItems.findFirst({ where: ownedLine })) {
+      return reply.status(409).send({ error: 'Cart changed. Review the latest quantity and try again.' });
+    }
+    return reply.status(404).send({ error: 'Cart item not found' });
   });
 
   fastify.delete('/cart/:id', {

@@ -24,8 +24,8 @@ test('shop page renders items from the REST API', async ({ page }) => {
             id: 101,
             title: 'Nebula Lamp',
             description: 'Ambient light for late-night browsing.',
-            image: 'https://example.com/lamp.jpg',
-            largeImage: 'https://example.com/lamp-large.jpg',
+            image: '/favicon.png',
+            largeImage: '/favicon.png',
             price: 12900,
             userId: 1,
             createdAt: new Date().toISOString(),
@@ -57,9 +57,9 @@ test('signup page shows the auth forms', async ({ page }) => {
   const meResponse = await meResponsePromise;
 
   expect(meResponse.status()).toBe(401);
-  await expect(page.getByRole('heading', { name: 'Sign Up for an Account' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sign In to your Account' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Request a Password Reset' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
 });
 
 test('account page renders authenticated user details', async ({ page }) => {
@@ -90,7 +90,7 @@ test('account page renders authenticated user details', async ({ page }) => {
 
   await page.goto('/account');
 
-  await expect(page.getByRole('heading', { name: 'Account Info' })).toBeVisible();
-  await expect(page.getByText('Hello Morgan!')).toBeVisible();
-  await expect(page.getByText('Permissions: USER, PERMISSIONUPDATE')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await expect(page.getByText('morgan@example.com', { exact: true })).toBeVisible();
+  await expect(page.getByText('PERMISSIONUPDATE', { exact: true })).toBeVisible();
 });

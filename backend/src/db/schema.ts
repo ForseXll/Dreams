@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { serial, varchar, text, integer, timestamp, pgSchema } from 'drizzle-orm/pg-core';
+import { serial, varchar, text, integer, timestamp, pgSchema, unique } from 'drizzle-orm/pg-core';
 
 const main = pgSchema('main');
 
@@ -37,12 +37,15 @@ export const items = main.table('items', {
   image: varchar('image', { length: 500 }),
   largeImage: varchar('large_image', { length: 500 }),
   price: integer('price').notNull(),
+  cloudinaryAssetId: text('cloudinary_asset_id'),
   userId: integer('user_id')
     .references(() => users.id, { onDelete: 'cascade' })
     .notNull(),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
-});
+}, (table) => ({
+  importedAsset: unique('items_owner_cloudinary_unique').on(table.userId, table.cloudinaryAssetId),
+}));
 
 export const orders = main.table('orders', {
   id: serial('id').primaryKey(),
@@ -63,7 +66,9 @@ export const cartItems = main.table('cart_items', {
     .references(() => users.id, { onDelete: 'cascade' })
     .notNull(),
   createdAt: timestamp('created_at').defaultNow(),
-});
+}, (table) => ({
+  cartLine: unique('cart_items_user_item_unique').on(table.userId, table.itemId),
+}));
 
 export const orderItems = main.table('order_items', {
   id: serial('id').primaryKey(),

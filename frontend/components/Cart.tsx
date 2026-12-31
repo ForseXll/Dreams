@@ -94,6 +94,7 @@ export default function Cart() {
               </div>
             </header>
 
+            {app.cartError && <p role="alert" className="px-5 text-[var(--color-danger)]">{app.cartError}</p>}
             {/* Cart Items */}
             <div className="min-h-0 flex-1 overflow-auto px-5 py-4 sm:px-6">
               <AnimatePresence mode="popLayout">
@@ -160,6 +161,7 @@ export default function Cart() {
                   </div>
                   <TakeMyMoney>
                     <motion.button
+                      disabled={app.cartBusy}
                       className={cn(buttonVariants({ variant: "primary", size: "lg" }), "w-full")}
                       whileHover={{ scale: 1.01 }}
                       whileTap={{ scale: 0.99 }}

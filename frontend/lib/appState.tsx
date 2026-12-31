@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addItemToCart,
   getCart,
@@ -19,6 +19,10 @@ interface AppContextValue {
   bootstrapping: boolean;
   cart: CartItem[];
   cartCount: number;
+  cartBusy: boolean;
+  checkingOut: boolean;
+  setCheckingOut: (value: boolean) => void;
+  cartError: string | null;
   cartOpen: boolean;
   closeCart: () => void;
   currentUser: CurrentUser | null;
@@ -29,7 +33,7 @@ interface AppContextValue {
   register: (input: RegisterInput) => Promise<unknown>;
   removeFromCart: (cartItemId: number | string) => Promise<unknown>;
   toggleCart: () => void;
-  updateCartItemQuantity: (cartItemId: number | string, quantity: number) => Promise<unknown>;
+  updateCartItemQuantity: (cartItemId: number | string, quantity: number, expectedQuantity: number) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -62,6 +66,11 @@ function sameUser(left: CurrentUser | null, right: CurrentUser | null) {
 function useAppStateValue(): AppContextValue {
   const [bootstrapping, setBootstrapping] = useState(true);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const [pending, setPending] = useState(0);
+  const [cartError, setCartError] = useState<string | null>(null);
+  const [outOfSync, setOutOfSync] = useState(false);
+  const cartRequest = useRef(0);
   const [cartOpen, setCartOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
 
@@ -82,6 +91,7 @@ function useAppStateValue(): AppContextValue {
   }
 
   const loadCart = useCallback(async (user: CurrentUser | null) => {
+    const request = ++cartRequest.current;
     if (!user?.id) {
       setCart([]);
       return null;
@@ -89,10 +99,14 @@ function useAppStateValue(): AppContextValue {
 
     try {
       const cartResponse = await getCart();
+      if (request !== cartRequest.current) return cartResponse;
+      setOutOfSync(false);
       const nextCart = cartResponse.cartItems;
       setCart((prev) => mergeCartItems(prev, nextCart));
       return cartResponse;
     } catch (error) {
+      if (request !== cartRequest.current) return null;
+      setOutOfSync(true);
       if (typeof error === 'object' && error && 'status' in error && error.status === 401) {
         setCart([]);
         return null;
@@ -171,33 +185,47 @@ function useAppStateValue(): AppContextValue {
 
   const logout = useCallback(async () => {
     await logoutUser();
+    setCheckingOut(false);
+    cartRequest.current++;
+    setCartError(null);
     setCurrentUser(null);
     setCart([]);
     setCartOpen(false);
   }, []);
 
-  const addToCart = useCallback(async (itemId: number | string) => {
-    const result = await addItemToCart({ itemId: Number(itemId), quantity: 1 });
-    await refreshCart();
-    return result;
-  }, [refreshCart]);
-
-  const removeFromCart = useCallback(async (cartItemId: number | string) => {
-    const result = await removeCartItem(cartItemId);
-    await refreshCart();
-    return result;
-  }, [refreshCart]);
-
-  const updateCartItemQuantity = useCallback(async (cartItemId: number | string, quantity: number) => {
-    if (quantity < 1) {
-      const result = await removeCartItem(cartItemId);
-      await refreshCart();
-      return result;
+  const mutateCart = useCallback(async (write: () => Promise<unknown>) => {
+    setPending(count => count + 1);
+    setCartError(null);
+    try {
+      return await write();
+    } catch (error) {
+      setCartError(error instanceof Error ? error.message : 'Could not update cart.');
+      throw error;
+    } finally {
+      try {
+        await refreshCart();
+      } catch {
+        setCartError('Cart could not refresh. Reload before checking out.');
+      } finally {
+        setPending(count => count - 1);
+      }
     }
-    const result = await updateCartItem(cartItemId, { quantity });
-    await refreshCart();
-    return result;
   }, [refreshCart]);
+
+  const addToCart = useCallback((itemId: number | string) =>
+    mutateCart(() => addItemToCart({ itemId: Number(itemId), quantity: 1 })),
+  [mutateCart]);
+
+  const removeFromCart = useCallback((cartItemId: number | string) =>
+    mutateCart(() => removeCartItem(cartItemId)), [mutateCart]);
+
+  const updateCartItemQuantity = useCallback(async (
+    cartItemId: number | string, quantity: number, expectedQuantity: number
+  ) => {
+    // The drawer owns feedback because refresh can unmount this row.
+    await mutateCart(() => updateCartItem(cartItemId, { quantity, expectedQuantity }))
+      .catch(() => undefined);
+  }, [mutateCart]);
 
   const toggleCart = useCallback(() => {
     setCartOpen((open) => !open);
@@ -213,6 +241,10 @@ function useAppStateValue(): AppContextValue {
       bootstrapping,
       cart,
       cartCount: getCartCount(cart),
+      cartBusy: pending > 0 || outOfSync || checkingOut,
+      checkingOut,
+      setCheckingOut,
+      cartError: outOfSync ? 'Cart could not refresh. Reload before checking out.' : cartError,
       cartOpen,
       closeCart,
       currentUser,
@@ -229,6 +261,10 @@ function useAppStateValue(): AppContextValue {
       addToCart,
       bootstrapping,
       cart,
+      cartError,
+      pending,
+      checkingOut,
+      outOfSync,
       cartOpen,
       closeCart,
       currentUser,

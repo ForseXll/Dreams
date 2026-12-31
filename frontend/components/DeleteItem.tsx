@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAppState } from '../lib/appState';
 import { motion, AnimatePresence } from 'framer-motion';
 import { buttonVariants, cn } from '../lib/ui';
 import { deleteItem } from '../lib/api';
@@ -10,10 +10,11 @@ interface DeleteItemProps {
   className?: string;
   children?: React.ReactNode;
   id: number | string;
+  onDeleted: () => void;
 }
 
-export default function DeleteItem({ children, className, id }: DeleteItemProps) {
-  const router = useRouter();
+export default function DeleteItem({ children, className, id, onDeleted }: DeleteItemProps) {
+  const { refreshCart, checkingOut } = useAppState();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +24,8 @@ export default function DeleteItem({ children, className, id }: DeleteItemProps)
       setDeleting(true);
       setError(null);
       await deleteItem(id);
-      router.refresh();
+      onDeleted();
+      await refreshCart().catch(() => undefined);
     } catch (err) {
       setError((err as Error).message);
       setConfirming(false);
@@ -43,7 +45,7 @@ export default function DeleteItem({ children, className, id }: DeleteItemProps)
           <motion.button
             className={cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'w-full')}
             onClick={handleDelete}
-            disabled={deleting}
+            disabled={deleting || checkingOut}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
@@ -74,41 +76,43 @@ export default function DeleteItem({ children, className, id }: DeleteItemProps)
               setConfirming(false);
               setError(null);
             }}
-            disabled={deleting}
+            disabled={deleting || checkingOut}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
             Cancel
           </motion.button>
-          {error && (
-            <span className="text-sm text-[var(--color-danger)]">{error}</span>
-          )}
+
         </motion.div>
       </AnimatePresence>
     );
   }
 
   return (
-    <motion.button
-      className={cn(
-        buttonVariants({ variant: 'outline' }),
-        'w-full',
-        className
-      )}
-      onClick={() => setConfirming(true)}
-      whileHover={{ scale: 1.01 }}
-      whileTap={{ scale: 0.99 }}
-    >
-      {children || (
-        <span className="flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 6h18" />
-            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-          </svg>
-          Delete
-        </span>
-      )}
-    </motion.button>
+    <>
+      <motion.button
+        className={cn(
+          buttonVariants({ variant: 'outline' }),
+          'w-full',
+          className
+        )}
+        disabled={checkingOut}
+        onClick={() => { setError(null); setConfirming(true); }}
+        whileHover={{ scale: 1.01 }}
+        whileTap={{ scale: 0.99 }}
+      >
+        {children || (
+          <span className="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+            Delete
+          </span>
+        )}
+      </motion.button>
+      {error && <span role="alert" className="text-sm text-[var(--color-danger)]">{error}</span>}
+    </>
   );
 }

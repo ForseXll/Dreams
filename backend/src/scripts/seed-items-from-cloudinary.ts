@@ -194,8 +194,7 @@ async function seedItemsFromCloudinary() {
   });
 
   if (!user) {
-    console.error('User with id=1 was not found. Exiting without creating items.');
-    return;
+    throw new Error('Seed owner with id=1 was not found.');
   }
 
   const resources = await fetchAllResources(cloudName, apiKey, apiSecret, options);
@@ -205,18 +204,30 @@ async function seedItemsFromCloudinary() {
     return;
   }
 
+  if (resources.some(resource => !resource.asset_id)) {
+    throw new Error('Missing Cloudinary asset ID.');
+  }
+  // Older imports predate asset IDs. Preserve existing listings with matching URLs.
+  const existing = await db.select({ image: items.image }).from(items).where(eq(items.userId, user.id));
+  const knownUrls = new Set(existing.map(row => row.image));
   const itemValues = resources.map((resource, index) => ({
     title: createTitle(resource, index),
     description: createDescription(resource, index),
+    cloudinaryAssetId: resource.asset_id,
     image: resource.secure_url,
     largeImage: resource.secure_url,
     price: createPrice(resource, index),
     userId: user.id,
-  }));
+  })).filter(item => !knownUrls.has(item.image));
 
-  const insertedItems = await db.insert(items).values(itemValues).returning({
-    id: items.id,
-  });
+  if (!itemValues.length) {
+    console.log('No new Cloudinary images to import.');
+    return;
+  }
+
+  const insertedItems = await db.insert(items).values(itemValues)
+    .onConflictDoNothing({ target: [items.userId, items.cloudinaryAssetId] })
+    .returning({ id: items.id });
 
   console.log(
     `Created ${insertedItems.length} items for user ${user.id} (${user.email}) from ${resources.length} Cloudinary images.`

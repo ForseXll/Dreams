@@ -22,7 +22,7 @@ interface OrderProps {
 }
 
 export default function Order({ id, sessionId }: OrderProps) {
-  const app = useAppState();
+  const { refreshCart } = useAppState();
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<SingleOrder | null>(null);
@@ -42,7 +42,7 @@ export default function Order({ id, sessionId }: OrderProps) {
 
         if (active && response) {
           setOrder(response);
-          await app.refreshCart().catch(() => null);
+          if (sessionId) await refreshCart().catch(() => null);
         }
       } catch (nextError) {
         if (active) {
@@ -60,7 +60,7 @@ export default function Order({ id, sessionId }: OrderProps) {
     return () => {
       active = false;
     };
-  }, [app, id, sessionId]);
+  }, [refreshCart, id, sessionId]);
 
   if (error) {
     return <ErrorMessage error={error} />;
@@ -146,7 +146,7 @@ export default function Order({ id, sessionId }: OrderProps) {
               key={item.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: index * 0.05 }}
+              transition={{ duration: 0.3, delay: Math.min(index, 6) * 0.05 }}
             >
               <div className="relative h-[200px] w-full overflow-hidden rounded-lg">
                 {item.image ? (
