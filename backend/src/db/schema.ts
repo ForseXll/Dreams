@@ -37,15 +37,12 @@ export const items = main.table('items', {
   image: varchar('image', { length: 500 }),
   largeImage: varchar('large_image', { length: 500 }),
   price: integer('price').notNull(),
-  cloudinaryAssetId: text('cloudinary_asset_id'),
   userId: integer('user_id')
     .references(() => users.id, { onDelete: 'cascade' })
     .notNull(),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
-}, (table) => ({
-  importedAsset: unique('items_owner_cloudinary_unique').on(table.userId, table.cloudinaryAssetId),
-}));
+});
 
 export const orders = main.table('orders', {
   id: serial('id').primaryKey(),

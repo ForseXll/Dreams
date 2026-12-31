@@ -1,7 +1,8 @@
+import { managedImageKey } from '../lib/media';
 import { z } from 'zod';
 import { db } from '../db/index';
-import { orders, orderItems, cartItems } from '../db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { orders, orderItems, cartItems, items } from '../db/schema';
+import { eq, and, desc, inArray } from 'drizzle-orm';
 import { authMiddleware } from '../middleware/auth';
 import Stripe from 'stripe';
 
@@ -92,6 +93,16 @@ async function finalizeCheckoutSession({ sessionId, userId }) {
     throw new Error('Checkout session does not contain any line items');
   }
 
+  // A delayed checkout can still contain a retired image URL. Prefer the original
+  // snapshot when valid and otherwise look up the item's current catalog images.
+  const products = lineItems.data.map(line => getExpandedProduct(line.price?.product));
+  const missing = products.filter(product => !managedImageKey(product?.metadata?.image))
+    .map(product => Number(product?.metadata?.itemId)).filter(id => Number.isSafeInteger(id) && id > 0);
+  const replacements = missing.length ? await db.select({
+    id: items.id, image: items.image, largeImage: items.largeImage,
+  }).from(items).where(inArray(items.id, missing)) : [];
+  const catalog = new Map(replacements.map(item => [item.id, item]));
+
   const total = typeof session.amount_total === 'number'
     ? session.amount_total
     : lineItems.data.reduce((sum, item) => sum + (item.amount_total || 0), 0);
@@ -105,18 +116,22 @@ async function finalizeCheckoutSession({ sessionId, userId }) {
     })
     .returning();
 
-  const orderItemsData = lineItems.data.map((lineItem) => {
+  const orderItemsData = lineItems.data.map((lineItem, index) => {
     const quantity = lineItem.quantity || 1;
     const price = typeof lineItem.amount_subtotal === 'number'
       ? Math.round(lineItem.amount_subtotal / quantity)
       : lineItem.price?.unit_amount || 0;
-    const product = getExpandedProduct(lineItem.price?.product);
+    const product = products[index];
+    const current = catalog.get(Number(product?.metadata?.itemId));
+    const snapshot = product?.metadata?.image || product?.images?.[0];
+    const image = managedImageKey(snapshot) ? snapshot : current?.image || '';
+    const large = product?.metadata?.largeImage;
 
     return {
       title: lineItem.description || product?.name || 'Item',
       description: product?.description || '',
-      image: product?.metadata.image || product?.images?.[0] || '',
-      largeImage: product?.metadata.largeImage || product?.metadata.image || product?.images?.[0] || '',
+      image,
+      largeImage: managedImageKey(large) ? large : current?.largeImage || image,
       price,
       quantity,
       userId,

@@ -1,8 +1,16 @@
+import { InvalidImage, verifyAttachment } from '../lib/media';
 import { z } from 'zod';
 import { db } from '../db/index';
 import { items } from '../db/schema';
 import { eq, desc, like, sql } from 'drizzle-orm';
 import { authMiddleware, hasAnyPermission, requirePermission } from '../middleware/auth';
+
+function attachmentError(reply, error) {
+  if (error instanceof InvalidImage || error.name === 'NotFound') {
+    return reply.code(400).send({ error: 'Invalid or unauthorized image reference' });
+  }
+  return reply.code(503).send({ error: 'Image verification unavailable' });
+}
 
 const createItemSchema = z.object({
   title: z.string().min(1),
@@ -134,9 +142,7 @@ export async function itemRoutes(fastify) {
       return reply.status(400).send({ error: 'Invalid item ID' });
     }
 
-    const item = await db.query.items.findFirst({
-      where: eq(items.id, id),
-    });
+    const [item] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
     if (!item) {
       return reply.status(404).send({ error: 'Item not found' });
@@ -179,8 +185,13 @@ export async function itemRoutes(fastify) {
       },
     },
     preHandler: [authMiddleware, requirePermission('ITEMCREATE')],
-  }, async (request) => {
+  }, async (request, reply) => {
     const data = createItemSchema.parse(request.body);
+    try {
+      await verifyAttachment(request.user.userId, data);
+    } catch (error) {
+      return attachmentError(reply, error);
+    }
 
     const [item] = await db
       .insert(items)
@@ -264,9 +275,7 @@ export async function itemRoutes(fastify) {
 
     const data = updateItemSchema.parse(request.body);
 
-    const existingItem = await db.query.items.findFirst({
-      where: eq(items.id, id),
-    });
+    const [existingItem] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
     if (!existingItem) {
       return reply.status(404).send({ error: 'Item not found' });
@@ -276,6 +285,12 @@ export async function itemRoutes(fastify) {
 
     if (existingItem.userId !== request.user.userId && !canUpdateAnyItem) {
       return reply.status(403).send({ error: 'Not authorized to update this item' });
+    }
+
+    try {
+      await verifyAttachment(request.user.userId, data, existingItem);
+    } catch (error) {
+      return attachmentError(reply, error);
     }
 
     const [item] = await db
@@ -334,9 +349,7 @@ export async function itemRoutes(fastify) {
       return reply.status(400).send({ error: 'Invalid item ID' });
     }
 
-    const existingItem = await db.query.items.findFirst({
-      where: eq(items.id, id),
-    });
+    const [existingItem] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
     if (!existingItem) {
       return reply.status(404).send({ error: 'Item not found' });

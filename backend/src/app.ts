@@ -2,7 +2,6 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
 import jwt from '@fastify/jwt';
-import multipart from '@fastify/multipart';
 import swagger from '@fastify/swagger';
 import swaggerUI from '@fastify/swagger-ui';
 import { authRoutes } from './routes/auth';
@@ -44,7 +43,6 @@ export async function createApp(opts: CreateAppOptions = {}) {
   });
 
   await fastify.register(cookie);
-  await fastify.register(multipart);
 
   await fastify.register(jwt, {
     secret: process.env.JWT_SECRET || 'development-secret-change-in-production',

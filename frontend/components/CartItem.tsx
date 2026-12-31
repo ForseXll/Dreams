@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import Image from './CatalogImage';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import formatMoney from '../lib/formatMoney';

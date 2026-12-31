@@ -1199,7 +1199,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/uploads/cloudinary/sign": {
+    "/api/uploads/authorize": {
         parameters: {
             query?: never;
             header?: never;
@@ -1208,7 +1208,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create signed Cloudinary upload parameters */
+        /** Authorize a catalog image upload */
         post: {
             parameters: {
                 query?: never;
@@ -1219,8 +1219,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        folder?: string;
-                        publicId?: string;
+                        contentType: string;
+                        size: number;
                     };
                 };
             };
@@ -1232,12 +1232,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            apiKey?: string;
-                            cloudName?: string;
-                            folder?: string;
-                            publicId?: string;
-                            signature?: string;
-                            timestamp?: number;
+                            /** @enum {string} */
+                            provider: "r2";
+                            uploadId: string;
+                            uploadUrl: string;
                         };
                     };
                 };
@@ -1249,7 +1247,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/uploads/cloudinary": {
+    "/api/uploads/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -1258,7 +1256,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload an image to Cloudinary through the backend */
+        /** Validate and publish a staged image */
         post: {
             parameters: {
                 query?: never;
@@ -1266,7 +1264,14 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        uploadId: string;
+                    };
+                };
+            };
             responses: {
                 /** @description Default Response */
                 200: {
@@ -1275,22 +1280,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            image?: string;
-                            largeImage?: string;
-                            originalFilename?: string;
-                            publicId?: string;
-                            resourceType?: string;
-                        };
-                    };
-                };
-                /** @description Default Response */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error?: string;
+                            image: string;
+                            largeImage: string;
                         };
                     };
                 };

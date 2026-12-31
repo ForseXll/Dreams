@@ -101,6 +101,7 @@ export async function cartRoutes(fastify) {
     const data = addToCartSchema.parse(request.body);
 
     const item = await db.query.items.findFirst({
+      columns: { id: true },
       where: eq(items.id, data.itemId),
     });
 
