@@ -1,9 +1,11 @@
 import { InvalidImage, verifyAttachment } from '../lib/media';
 import { z } from 'zod';
 import { db } from '../db/index';
-import { items } from '../db/schema';
+import { catalogTable } from '../db/schema';
 import { eq, desc, like, sql } from 'drizzle-orm';
 import { authMiddleware, hasAnyPermission, requirePermission } from '../middleware/auth';
+
+const items = catalogTable();
 
 function attachmentError(reply, error) {
   if (error instanceof InvalidImage || error.name === 'NotFound') {
@@ -142,9 +144,7 @@ export async function itemRoutes(fastify) {
       return reply.status(400).send({ error: 'Invalid item ID' });
     }
 
-    const item = await db.query.items.findFirst({
-      where: eq(items.id, id),
-    });
+    const [item] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
     if (!item) {
       return reply.status(404).send({ error: 'Item not found' });
@@ -277,9 +277,7 @@ export async function itemRoutes(fastify) {
 
     const data = updateItemSchema.parse(request.body);
 
-    const existingItem = await db.query.items.findFirst({
-      where: eq(items.id, id),
-    });
+    const [existingItem] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
     if (!existingItem) {
       return reply.status(404).send({ error: 'Item not found' });
@@ -353,9 +351,7 @@ export async function itemRoutes(fastify) {
       return reply.status(400).send({ error: 'Invalid item ID' });
     }
 
-    const existingItem = await db.query.items.findFirst({
-      where: eq(items.id, id),
-    });
+    const [existingItem] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
     if (!existingItem) {
       return reply.status(404).send({ error: 'Item not found' });

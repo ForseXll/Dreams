@@ -304,7 +304,7 @@ export async function orderRoutes(fastify) {
     const userCart = await db.query.cartItems.findMany({
       where: eq(cartItems.userId, request.user.userId),
       with: {
-        item: true,
+        item: { columns: { cloudinaryAssetId: false } },
       },
     });
 
@@ -387,7 +387,7 @@ export async function orderRoutes(fastify) {
     const userCart = await db.query.cartItems.findMany({
       where: eq(cartItems.userId, request.user.userId),
       with: {
-        item: true,
+        item: { columns: { cloudinaryAssetId: false } },
       },
     });
 

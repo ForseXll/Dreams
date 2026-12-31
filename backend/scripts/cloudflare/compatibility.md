@@ -41,3 +41,34 @@ Never point it at the Stage 1 report. Leave the map unset until those objects ex
 Rollback by restoring Cloudinary uploads and disabling transformations. Keep the mixed-read
 release and Worker available for already published R2 URLs. An in-flight R2 completion
 after disabling R2 uploads returns 409 and requires reselecting the file.
+
+## Stage 6 reference migration
+
+Run from backend using Node 24. The migration is scoped to the reviewed 72-item snapshot
+and refuses unexpected rows, order items or reference values. The local batch directory
+under cloudinary-inventory contains rollback.json (both URL pairs and checksums) and
+verified.json (the exact source URL to object key mapping). Keep a secure copy of both.
+The two 1000px variants use their own content-addressed JPEGs, preserving the original
+detail images independently of the responsive loader.
+
+Use the same batch identifier for every command. The completed batch is refs-1798699319.
+For read-only verification after the cutover run
+
+```sh
+node --env-file=.env scripts/cloudflare/references.mjs verify refs-1798699319
+```
+
+prepare creates the private records and copies missing approved variants without overwriting.
+rehearse exercises both directions inside a rolled-back transaction. apply performs the guarded
+update. Neither writes to Cloudinary. Configure VERIFIED_IMAGE_MAP_FILE to point to this batch's
+verified.json for delayed Stripe sessions and restart the backend. This file is local, so
+other environments must receive it separately. Normal current checkouts use the item URLs.
+
+For an explicitly authorized rollback, unset VERIFIED_IMAGE_MAP_FILE, restart the backend
+and use the rollback action with the same batch ID. It only updates rows matching the
+migrated URL pair. If the catalog or order scope has changed, reconcile the batch first.
+Keep R2 available for new uploads. No upload switch or schema migration is part of this script.
+
+Storefront queries omit the optional Cloudinary import ID. The pre-existing cart upsert still
+requires a unique index on cart_items(user_id, item_id). Check the actual schema and duplicate
+cart lines before considering migration 0001 separately.

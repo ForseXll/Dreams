@@ -30,19 +30,29 @@ export const userPermissions = main.table('user_permissions', {
     .notNull(),
 });
 
-export const items = main.table('items', {
+// Storefront reads and inserts must also work before the optional import-key migration.
+// Drizzle includes every declared table column in INSERT, even when omitted from values.
+const catalogColumns = () => ({
   id: serial('id').primaryKey(),
   title: varchar('title', { length: 255 }).notNull(),
   description: text('description').notNull(),
   image: varchar('image', { length: 500 }),
   largeImage: varchar('large_image', { length: 500 }),
   price: integer('price').notNull(),
-  cloudinaryAssetId: text('cloudinary_asset_id'),
   userId: integer('user_id')
     .references(() => users.id, { onDelete: 'cascade' })
     .notNull(),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export function catalogTable() {
+  return main.table('items', catalogColumns());
+}
+
+export const items = main.table('items', {
+  ...catalogColumns(),
+  cloudinaryAssetId: text('cloudinary_asset_id'),
 }, (table) => ({
   importedAsset: unique('items_owner_cloudinary_unique').on(table.userId, table.cloudinaryAssetId),
 }));

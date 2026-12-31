@@ -107,3 +107,19 @@ test('R2 cutover blocks legacy writes and rollback restores signing', async t =>
   assert.equal((await post('cloudinary/sign')).statusCode, 200);
   assert.equal((await post('complete', { uploadId: auth.json().uploadId })).statusCode, 409);
 });
+
+test('storefront item queries omit the optional import ID even on insert', async () => {
+  const { catalogTable } = await import('../db/schema');
+  const { db } = await import('../db/index');
+  const table = catalogTable();
+  const queries = [
+    db.select().from(table),
+    db.insert(table).values({ title: 'Fixture', description: '', price: 100, userId: 1 }).returning(),
+    db.update(table).set({ image: base + '/' + key }).returning(),
+  ];
+  for (const query of queries) {
+    const statement = query.toSQL().sql;
+    assert.doesNotMatch(statement, /cloudinary_asset_id/);
+    assert.match(statement, /large_image/);
+  }
+});
