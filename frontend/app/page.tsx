@@ -8,11 +8,5 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
 
-  return (
-    <Items
-      page={catalogPage(params.page)}
-      title="Latest Items"
-      description="Browse the current catalog, review product details, and move through the storefront a page at a time."
-    />
-  );
+  return <Items page={catalogPage(params.page)} title="Latest Items" />;
 }

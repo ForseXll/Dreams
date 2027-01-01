@@ -1,8 +1,14 @@
 'use client';
+import { Button } from './ui/button';
 
-import NProgress from 'nprogress';
-import { cloneElement, isValidElement, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  cloneElement,
+  isValidElement,
+  useState,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { createCheckoutSession } from '../lib/api';
 import { useAppState } from '../lib/appState';
 import ErrorMessage from './ErrorMessage';
@@ -19,7 +25,6 @@ export default function TakeMyMoney({ children }: TakeMyMoneyProps) {
     event?.preventDefault();
     if (app.cartBusy) return;
     app.setCheckingOut(true);
-    NProgress.start();
 
     try {
       setError(null);
@@ -33,8 +38,6 @@ export default function TakeMyMoney({ children }: TakeMyMoneyProps) {
     } catch (err) {
       app.setCheckingOut(false);
       setError(err as Error);
-    } finally {
-      NProgress.done();
     }
   };
 
@@ -44,9 +47,8 @@ export default function TakeMyMoney({ children }: TakeMyMoneyProps) {
 
   return (
     <>
-      <AnimatePresence mode="wait">
-        {error && <ErrorMessage error={error} />}
-      </AnimatePresence>
+      {error && <ErrorMessage error={error} />}
+
       {isValidElement(children) ? (
         cloneElement(children as ReactElement<{ onClick?: (event: MouseEvent) => void }>, {
           onClick: (event) => {
@@ -54,14 +56,9 @@ export default function TakeMyMoney({ children }: TakeMyMoneyProps) {
           },
         })
       ) : (
-        <motion.button
-          disabled={app.cartBusy}
-          onClick={(event) => void startCheckout(event)}
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-        >
+        <Button disabled={app.cartBusy} onClick={(event) => void startCheckout(event)}>
           Check out
-        </motion.button>
+        </Button>
       )}
     </>
   );

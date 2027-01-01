@@ -1,104 +1,34 @@
-'use client';
-
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { perPage } from '../config';
-import { cardVariants, buttonVariants, cn } from '../lib/ui';
+import { Button } from './ui/button';
 
-interface PaginationProps {
-  count: number;
-  page: number;
-}
-
-export default function Pagination({ count, page }: PaginationProps) {
+export default function Pagination({ count, page }: { count: number; page: number }) {
   const pages = Math.max(1, Math.ceil(count / perPage));
-
+  if (pages === 1 && page === 1) return null;
+  function control(target: number, label: string, icon: React.ReactNode) {
+    return target < 1 || target > pages ? (
+      <Button variant="ghost" size="icon" aria-label={label} disabled>
+        {icon}
+      </Button>
+    ) : (
+      <Button variant="ghost" size="icon" asChild>
+        <Link aria-label={label} href={{ pathname: '/shop', query: { page: target } }}>
+          {icon}
+        </Link>
+      </Button>
+    );
+  }
   return (
-    <motion.nav
+    <nav
       aria-label="Pagination"
-      className={cn(
-        cardVariants({ variant: "default" }),
-        "inline-flex items-stretch overflow-hidden p-0"
-      )}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      className="flex items-center justify-center gap-3 border-t pt-5 text-sm text-muted-foreground"
     >
-      {/* Previous Button */}
-      <motion.div
-        whileHover={page > 1 ? { scale: 1.02 } : {}}
-        whileTap={page > 1 ? { scale: 0.98 } : {}}
-      >
-        <Link
-          className={cn(
-            buttonVariants({ variant: "ghost" }),
-            "rounded-none border-r border-[var(--color-border)] px-5",
-            page <= 1 && "pointer-events-none opacity-50"
-          )}
-          aria-disabled={page <= 1}
-          href={{ pathname: '/shop', query: { page: Math.max(page - 1, 1) } }}
-        >
-          <span className="flex items-center gap-1">
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              width="16" 
-              height="16" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
-              strokeWidth="2" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-            >
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-            Prev
-          </span>
-        </Link>
-      </motion.div>
-
-      {/* Page Info */}
-      <div className="flex items-center border-r border-[var(--color-border)] px-5">
-        <span className="text-sm font-medium text-[var(--color-text-muted)]">
-          Page{' '}
-          <span className="font-bold text-[var(--color-text)]">{page}</span>
-          {' '}of{' '}
-          <span className="font-bold text-[var(--color-text)]">{pages}</span>
-        </span>
-      </div>
-
-      {/* Next Button */}
-      <motion.div
-        whileHover={page < pages ? { scale: 1.02 } : {}}
-        whileTap={page < pages ? { scale: 0.98 } : {}}
-      >
-        <Link
-          className={cn(
-            buttonVariants({ variant: "ghost" }),
-            "rounded-none px-5",
-            page >= pages && "pointer-events-none opacity-50"
-          )}
-          aria-disabled={page >= pages}
-          href={{ pathname: '/shop', query: { page: Math.min(page + 1, pages) } }}
-        >
-          <span className="flex items-center gap-1">
-            Next
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              width="16" 
-              height="16" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
-              strokeWidth="2" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-            >
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </span>
-        </Link>
-      </motion.div>
-    </motion.nav>
+      {control(Math.min(page - 1, pages), 'Previous page', <ChevronLeftIcon size={18} />)}
+      <span className="tabular-nums">
+        Page {page} of {pages}
+      </span>
+      {control(page + 1, 'Next page', <ChevronRightIcon size={18} />)}
+    </nav>
   );
 }

@@ -162,3 +162,46 @@ test('authorized upload uses the staged PUT and previews the completed image', a
   }
   expect(await preview.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain('/cdn-cgi/image/');
 });
+
+test('mobile storefront supports reduced motion, cart dismissal and safe delete cancellation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.route('**/auth/me', (route) =>
+    route.fulfill({
+      json: { id: 7, name: 'Morgan', email: 'morgan@example.com', permissions: ['USER'] },
+    }),
+  );
+  await page.route('**/api/cart', (route) =>
+    route.fulfill({ json: { cartItems: [], total: 0, itemCount: 0 } }),
+  );
+  await page.route('**/api/items**', (route) =>
+    route.fulfill({
+      json: {
+        items: [{ id: 1, title: 'Moon', price: 1200, image: '/favicon.png', userId: 7 }],
+        total: 5,
+      },
+    }),
+  );
+  await page.goto('/shop');
+  const cart = page.getByRole('button', { name: 'Cart', exact: true });
+  await cart.click();
+  const drawer = page.getByRole('dialog', { name: 'Cart' });
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toHaveCSS('animation-name', 'none');
+  await page.keyboard.press('Escape');
+  await expect(cart).toBeFocused();
+  const actions = page.getByRole('button', { name: 'Actions for Moon' });
+  await actions.click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(actions).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Next page' })).toHaveAttribute(
+    'href',
+    '/shop?page=2',
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

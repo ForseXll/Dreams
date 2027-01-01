@@ -1,16 +1,11 @@
 'use client';
+import { Button } from './ui/button';
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import ErrorMessage from './ErrorMessage';
 import StateMessage from './StateMessage';
 import type { PermissionName, UserWithPermissions } from '../lib/api/types';
-import {
-  buttonVariants,
-  cardVariants,
-  typographyClasses,
-  cn,
-} from '../lib/ui';
+import { buttonVariants, cardVariants, typographyClasses, cn } from '../lib/ui';
 import { listUsers, updateUserPermissions } from '../lib/api';
 
 const POSSIBLE_PERMISSIONS: PermissionName[] = [
@@ -59,7 +54,7 @@ export default function Permissions() {
 
   const handleSaved = (updatedUser: UserWithPermissions) => {
     setUsers((currentUsers) =>
-      currentUsers.map((user) => (user.id === updatedUser.id ? updatedUser : user))
+      currentUsers.map((user) => (user.id === updatedUser.id ? updatedUser : user)),
     );
   };
 
@@ -74,12 +69,7 @@ export default function Permissions() {
   }
 
   return (
-    <motion.section
-      className="grid gap-6"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-    >
+    <section className="grid gap-6">
       <ErrorMessage error={error || undefined} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="space-y-2">
@@ -88,18 +78,22 @@ export default function Permissions() {
             Review account access and save permission changes for each user individually.
           </p>
         </div>
-        <motion.div
+        <div
           className={cn(cardVariants({ variant: 'default', size: 'sm' }), 'lg:justify-self-end')}
-          whileHover={{ y: -2 }}
-          transition={{ duration: 0.2 }}
         >
-          <p className={cn(typographyClasses.small, typographyClasses.muted, 'm-0 text-xs font-semibold uppercase tracking-wider')}>
+          <p
+            className={cn(
+              typographyClasses.small,
+              typographyClasses.muted,
+              'm-0 text-xs font-semibold uppercase tracking-wider',
+            )}
+          >
             Managed users
           </p>
           <p className={cn('m-0 mt-1 font-semibold', typographyClasses.body)}>
             {users.length} user{users.length === 1 ? '' : 's'}
           </p>
-        </motion.div>
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {[
@@ -115,21 +109,19 @@ export default function Permissions() {
             title: 'Save behavior',
             description: 'Changes stay local until you press Save for that row.',
           },
-        ].map((card, i) => (
-          <motion.div
-            key={card.title}
-            className={cardVariants({ variant: 'default', size: 'sm' })}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: i * 0.05 }}
-          >
-            <p className={cn(typographyClasses.small, typographyClasses.muted, 'm-0 text-xs font-semibold uppercase tracking-wider')}>
+        ].map((card) => (
+          <div key={card.title} className={cardVariants({ variant: 'default', size: 'sm' })}>
+            <p
+              className={cn(
+                typographyClasses.small,
+                typographyClasses.muted,
+                'm-0 text-xs font-semibold uppercase tracking-wider',
+              )}
+            >
               {card.title}
             </p>
-            <p className={cn('m-0 mt-2', typographyClasses.small)}>
-              {card.description}
-            </p>
-          </motion.div>
+            <p className={cn('m-0 mt-2', typographyClasses.small)}>{card.description}</p>
+          </div>
         ))}
       </div>
       <div className={cn(cardVariants({ variant: 'default' }), 'overflow-hidden p-0')}>
@@ -137,14 +129,23 @@ export default function Permissions() {
           <table className="min-w-[760px] w-full border-spacing-0">
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-alt)]">
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Name</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Email</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Name
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Email
+                </th>
                 {POSSIBLE_PERMISSIONS.map((permission) => (
-                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]" key={permission}>
+                  <th
+                    className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]"
+                    key={permission}
+                  >
                     {permission}
                   </th>
                 ))}
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Update</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Update
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -155,11 +156,17 @@ export default function Permissions() {
           </table>
         </div>
       </div>
-    </motion.section>
+    </section>
   );
 }
 
-function UserPermissions({ onSaved, user }: { onSaved: (user: UserWithPermissions) => void; user: UserWithPermissions }) {
+function UserPermissions({
+  onSaved,
+  user,
+}: {
+  onSaved: (user: UserWithPermissions) => void;
+  user: UserWithPermissions;
+}) {
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(false);
   const [permissions, setPermissions] = useState<PermissionName[]>(user.permissions);
@@ -175,7 +182,9 @@ function UserPermissions({ onSaved, user }: { onSaved: (user: UserWithPermission
 
     setPermissions((currentPermissions) => {
       if (checked) {
-        return currentPermissions.includes(value) ? currentPermissions : [...currentPermissions, value];
+        return currentPermissions.includes(value)
+          ? currentPermissions
+          : [...currentPermissions, value];
       }
 
       return currentPermissions.filter((permission) => permission !== value);
@@ -207,15 +216,14 @@ function UserPermissions({ onSaved, user }: { onSaved: (user: UserWithPermission
         </tr>
       ) : null}
       <tr className="align-top border-b border-[var(--color-border)] transition-colors hover:bg-[var(--color-surface-alt)]/60">
-        <td className="px-4 py-3 font-semibold text-[var(--color-text)]">
-          {user.name}
-        </td>
-        <td className="px-4 py-3 text-[var(--color-text-muted)]">
-          {user.email}
-        </td>
+        <td className="px-4 py-3 font-semibold text-[var(--color-text)]">{user.name}</td>
+        <td className="px-4 py-3 text-[var(--color-text-muted)]">{user.email}</td>
         {POSSIBLE_PERMISSIONS.map((permission) => (
           <td className="px-4 py-3 text-center" key={`${user.id}-${permission}`}>
-            <label className="flex cursor-pointer justify-center" htmlFor={`${user.id}-permission-${permission}`}>
+            <label
+              className="flex cursor-pointer justify-center"
+              htmlFor={`${user.id}-permission-${permission}`}
+            >
               <input
                 className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-accent)] accent-[var(--color-accent)] transition-colors"
                 type="checkbox"
@@ -229,50 +237,34 @@ function UserPermissions({ onSaved, user }: { onSaved: (user: UserWithPermission
         ))}
         <td className="px-4 py-3">
           <div className="flex flex-col gap-2">
-            <motion.button
-              className={cn(buttonVariants({ variant: isDirty ? 'primary' : 'secondary', size: 'sm' }))}
+            <Button
+              className={cn(
+                buttonVariants({ variant: isDirty ? 'primary' : 'secondary', size: 'sm' }),
+              )}
               type="button"
               disabled={loading || !isDirty}
               onClick={savePermissions}
-              whileHover={{ scale: isDirty ? 1.02 : 1 }}
-              whileTap={{ scale: isDirty ? 0.98 : 1 }}
             >
               {loading ? 'Saving...' : isDirty ? 'Save' : 'Saved'}
-            </motion.button>
-            <AnimatePresence mode="wait">
-              {loading ? (
-                <motion.span
-                  className={cn(typographyClasses.small, typographyClasses.muted)}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                >
-                  Updating access
-                </motion.span>
-              ) : saveState === 'saved' ? (
-                <motion.span
-                  className={cn(typographyClasses.small, 'text-[var(--color-success)]')}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                >
-                  Saved
-                </motion.span>
-              ) : isDirty ? (
-                <motion.span
-                  className={cn(typographyClasses.small, 'text-[var(--color-warning)]')}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                >
-                  Unsaved changes
-                </motion.span>
-              ) : (
-                <span className={cn(typographyClasses.small, typographyClasses.muted)}>
-                  No changes
-                </span>
-              )}
-            </AnimatePresence>
+            </Button>
+
+            {loading ? (
+              <span className={cn(typographyClasses.small, typographyClasses.muted)}>
+                Updating access
+              </span>
+            ) : saveState === 'saved' ? (
+              <span className={cn(typographyClasses.small, 'text-[var(--color-success)]')}>
+                Saved
+              </span>
+            ) : isDirty ? (
+              <span className={cn(typographyClasses.small, 'text-[var(--color-warning)]')}>
+                Unsaved changes
+              </span>
+            ) : (
+              <span className={cn(typographyClasses.small, typographyClasses.muted)}>
+                No changes
+              </span>
+            )}
           </div>
         </td>
       </tr>

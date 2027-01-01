@@ -1,12 +1,7 @@
 import type { Metadata } from 'next';
-import { Manrope } from 'next/font/google';
+import { GeistSans } from 'geist/font/sans';
 import './globals.css';
 import Providers from './providers';
-
-const manrope = Manrope({
-  subsets: ['latin'],
-  variable: '--font-sans',
-});
 
 export const metadata: Metadata = {
   title: 'Dreams',
@@ -19,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${manrope.variable} font-sans`} suppressHydrationWarning>
+      <body className={`${GeistSans.variable} font-sans`} suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>
